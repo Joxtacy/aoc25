@@ -52,29 +52,24 @@ fn part2(input: &str) -> u64 {
         // then find the biggest available backwards until reaching index before previous item
         let mut indexes = (bank.len() - 12..bank.len()).collect::<Vec<usize>>();
 
-        let mut n = 0;
         let mut ending_index = 0;
-        loop {
-            if n == 12 {
-                break;
-            }
-            let mut biggest_number_index = indexes[n];
-            let mut current_index = indexes[n];
+        for n in indexes.iter_mut() {
+            let mut biggest_number_index = *n;
+            let mut current_index = *n;
             while current_index > ending_index {
                 // do stuff
                 // compare number in place starting_index with next to the left
                 // if number in left is greater than or equal to number in starting_index replace index
                 if bank[current_index - 1] >= bank[biggest_number_index] {
                     biggest_number_index = current_index - 1;
-                    indexes[n] = biggest_number_index;
+                    *n = biggest_number_index;
                 }
                 if current_index - 1 == ending_index {
                     break;
                 }
                 current_index -= 1;
             }
-            ending_index = indexes[n] + 1;
-            n += 1;
+            ending_index = *n + 1;
         }
 
         let x = indexes.iter().map(|index| bank[*index]).collect::<Vec<_>>();
