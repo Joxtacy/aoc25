@@ -5,3 +5,4 @@ members = ["day*", "utils"]
 [workspace.dependencies]
 itertools = "0.14"
 regex = "1.11"
+nom = "8.0"

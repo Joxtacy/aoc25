@@ -1,39 +1,87 @@
 use itertools::Itertools;
-use utils::parse_lines;
+use nom::{
+    IResult, Parser,
+    branch::alt,
+    character::complete::{char, digit1, line_ending},
+    combinator::map_res,
+    multi::separated_list1,
+};
 
 const INPUT: &str = include_str!("../../inputs/day01.txt");
+
+#[derive(Debug, PartialEq)]
+enum Direction {
+    Left,
+    Right,
+}
+
+#[derive(Debug, PartialEq)]
+struct Move {
+    direction: Direction,
+    distance: i32,
+}
+
+// Parse a single move like "L30" or "R48"
+fn parse_move(input: &str) -> IResult<&str, Move> {
+    let (input, direction) = alt((
+        char('L').map(|_| Direction::Left),
+        char('R').map(|_| Direction::Right),
+    ))
+    .parse(input)?;
+
+    let (input, distance) = map_res(digit1, |s: &str| s.parse::<i32>()).parse(input)?;
+
+    Ok((
+        input,
+        Move {
+            direction,
+            distance,
+        },
+    ))
+}
+
+// Parse the entire input (multiple lines)
+fn parse_moves(input: &str) -> IResult<&str, Vec<Move>> {
+    separated_list1(line_ending, parse_move).parse(input)
+}
 
 ///
 /// Answer = 1036
 ///
 fn part1(input: &str) -> i32 {
-    let data = parse_lines(input);
     let mut current_position = 50;
     let mut number_of_zeros = 0;
 
-    for line in data {
-        let operation = line
-            .get(..1)
-            .expect("Each line should have an operation. (L,R)");
-        let number = line
-            .get(1..)
-            .expect("Each line should have a number following the operation");
-        let number = number.parse::<i32>().expect("Number should be an i32");
+    match parse_moves(input) {
+        Ok((_, moves)) => {
+            for m in moves {
+                match m {
+                    Move {
+                        direction: Direction::Left,
+                        distance,
+                    } => {
+                        current_position -= distance % 100;
+                    }
+                    Move {
+                        direction: Direction::Right,
+                        distance,
+                    } => {
+                        current_position += distance % 100;
+                    }
+                }
+                if current_position > 99 {
+                    current_position -= 100;
+                } else if current_position < 0 {
+                    current_position += 100;
+                }
 
-        match operation {
-            "L" => current_position -= number % 100,
-            "R" => current_position += number % 100,
-            _ => panic!("There should only be two types of operations, L or R"),
+                if current_position == 0 {
+                    number_of_zeros += 1;
+                }
+            }
         }
-
-        if current_position > 99 {
-            current_position -= 100;
-        } else if current_position < 0 {
-            current_position += 100;
-        }
-
-        if current_position == 0 {
-            number_of_zeros += 1;
+        Err(error) => {
+            eprintln!("Failed to parse input: {}", error);
         }
     }
     number_of_zeros
@@ -43,43 +91,46 @@ fn part1(input: &str) -> i32 {
 /// Answer = 6228
 ///
 fn part2(input: &str) -> i32 {
-    let data = parse_lines(input);
     let mut current_position = 50;
     let mut number_of_zeros = 0;
 
-    for line in data {
-        let operation = line
-            .get(..1)
-            .expect("Each line should have an operation. (L,R)");
-        let number = line
-            .get(1..)
-            .expect("Each line should have a number following the operation");
-        let number = number.parse::<i32>().expect("Number should be an i32");
+    match parse_moves(input) {
+        Ok((_, moves)) => {
+            for m in moves {
+                match m {
+                    Move {
+                        direction: Direction::Left,
+                        distance,
+                    } => {
+                        for _ in 0..distance {
+                            current_position -= 1;
+                            if current_position == 0 {
+                                number_of_zeros += 1;
+                            } else if current_position < 0 {
+                                current_position += 100;
+                            }
+                        }
+                    }
+                    Move {
+                        direction: Direction::Right,
+                        distance,
+                    } => {
+                        for _ in 0..distance {
+                            current_position += 1;
+                            if current_position == 100 {
+                                current_position -= 100;
+                            }
 
-        match operation {
-            "L" => {
-                for _ in 0..number {
-                    current_position -= 1;
-                    if current_position == 0 {
-                        number_of_zeros += 1;
-                    } else if current_position < 0 {
-                        current_position += 100;
+                            if current_position == 0 {
+                                number_of_zeros += 1;
+                            }
+                        }
                     }
                 }
             }
-            "R" => {
-                for _ in 0..number {
-                    current_position += 1;
-                    if current_position == 100 {
-                        current_position -= 100;
-                    }
-
-                    if current_position == 0 {
-                        number_of_zeros += 1;
-                    }
-                }
-            }
-            _ => panic!("There should only be two types of operations, L or R"),
+        }
+        Err(error) => {
+            eprintln!("Failed to parse input: {}", error);
         }
     }
     number_of_zeros
