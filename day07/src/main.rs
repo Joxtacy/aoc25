@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use itertools::Itertools;
 use utils::{Matrix, parse_lines};
 
@@ -76,26 +78,30 @@ fn pew_pew(m: &mut Matrix<char>, row: usize, col: usize) {
     }
 }
 
-fn rec(m: &Matrix<char>, row: usize, col: usize, splits: u64) -> u64 {
+fn rec(m: &Matrix<char>, row: usize, col: usize, cache: &mut HashMap<(usize, usize), u64>) -> u64 {
+    if let Some(&cached_result) = cache.get(&(row, col)) {
+        return cached_result;
+    }
+
     let item = m.get(row, col);
     if item.is_none() {
-        return splits + 1;
+        return 1;
     }
 
-    if let Some(c) = item
+    let result = if let Some(c) = item
         && *c == '.'
     {
-        return rec(m, row + 1, col, splits);
-    }
-
-    let mut s = splits;
-    if let Some(c) = item
+        rec(m, row + 1, col, cache)
+    } else if let Some(c) = item
         && *c == '^'
     {
-        s += rec(m, row + 1, col - 1, splits);
-        s += rec(m, row + 1, col + 1, splits);
-    }
-    s
+        rec(m, row + 1, col - 1, cache) + rec(m, row + 1, col + 1, cache)
+    } else {
+        0
+    };
+
+    cache.insert((row, col), result);
+    result
 }
 
 ///
@@ -110,7 +116,9 @@ fn part2(input: &str) -> u64 {
     let start_col = lines.iter().position(|c| *c == 'S').unwrap();
 
     let matrix = Matrix::from_vec(lines, rows, cols).expect("Should become a Matrix");
-    let splits = rec(&matrix, 1, start_col, 0);
+
+    let mut cache = HashMap::new();
+    let splits = rec(&matrix, 1, start_col, &mut cache);
     splits as u64
 }
 
