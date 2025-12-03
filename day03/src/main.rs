@@ -41,11 +41,53 @@ fn part1(input: &str) -> i32 {
 }
 
 ///
-/// Answer =
+/// Answer = 170449335646486
 ///
 fn part2(input: &str) -> u64 {
     let lines = parse_lines(input);
-    0
+    let mut sum = 0;
+    for line in lines {
+        let bank = parse_jolts(line);
+        // get indexies of the last twelve.
+        // then find the biggest available backwards until reaching index before previous item
+        let mut indexes = (bank.len() - 12..bank.len()).collect::<Vec<usize>>();
+
+        let mut n = 0;
+        let mut ending_index = 0;
+        loop {
+            if n == 12 {
+                break;
+            }
+            let mut biggest_number_index = indexes[n];
+            let mut current_index = indexes[n];
+            while current_index > ending_index {
+                // do stuff
+                // compare number in place starting_index with next to the left
+                // if number in left is greater than or equal to number in starting_index replace index
+                if bank[current_index - 1] >= bank[biggest_number_index] {
+                    biggest_number_index = current_index - 1;
+                    indexes[n] = biggest_number_index;
+                }
+                if current_index - 1 == ending_index {
+                    break;
+                }
+                current_index -= 1;
+            }
+            ending_index = indexes[n] + 1;
+            n += 1;
+        }
+
+        let x = indexes.iter().map(|index| bank[*index]).collect::<Vec<_>>();
+        let x = x
+            .iter()
+            .map(|i| i.to_string())
+            .collect::<Vec<String>>()
+            .join("")
+            .parse::<u64>()
+            .unwrap();
+        sum += x;
+    }
+    sum
 }
 
 fn main() {
