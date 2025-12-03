@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["day*", "utils"]
+members = ["day*", "template", "utils"]
 
 [workspace.dependencies]
 itertools = "0.14"
